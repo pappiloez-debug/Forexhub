@@ -1,0 +1,731 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Create Account | EZTradingHub</title>
+
+    <meta name="description" content="Create your free EZTradingHub account and access professional trading tools and trading journal features.">
+
+    <meta name="robots" content="index, follow">
+
+    <link rel="canonical" href="https://eztradinghub.com/register.html">
+
+    <meta name="theme-color" content="#003366">
+
+    <style>
+        :root {
+            --primary: #003366;
+            --accent: #ffb400;
+            --background: #f4f7fb;
+            --card: #ffffff;
+            --text: #222222;
+            --muted: #667085;
+            --border: #dddddd;
+            --input: #ffffff;
+        }
+
+        body.dark {
+            --background: #101827;
+            --card: #1c293b;
+            --text: #ffffff;
+            --muted: #b0bac9;
+            --border: #35445a;
+            --input: #172235;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            background: var(--background);
+            color: var(--text);
+            min-height: 100vh;
+            transition: 0.3s;
+        }
+
+        header {
+            background: var(--primary);
+            color: white;
+            padding: 16px 5%;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 15px;
+        }
+
+        .logo {
+            font-size: 23px;
+            font-weight: bold;
+            color: white;
+            text-decoration: none;
+        }
+
+        .logo span {
+            color: var(--accent);
+        }
+
+        nav {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+        }
+
+        nav a {
+            color: white;
+            text-decoration: none;
+            font-size: 14px;
+        }
+
+        nav a:hover {
+            color: var(--accent);
+        }
+
+        #themeToggle {
+            background: transparent;
+            border: 1px solid white;
+            color: white;
+            padding: 8px 12px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        .container {
+            width: 100%;
+            max-width: 460px;
+            margin: 45px auto;
+            padding: 0 18px;
+        }
+
+        .register-card {
+            background: var(--card);
+            padding: 32px 28px;
+            border-radius: 14px;
+            box-shadow: 0 5px 25px rgba(0,0,0,0.08);
+            border: 1px solid var(--border);
+        }
+
+        .register-card h1 {
+            text-align: center;
+            font-size: 27px;
+            margin-bottom: 10px;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: var(--muted);
+            font-size: 14px;
+            margin-bottom: 28px;
+            line-height: 1.6;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        input {
+            width: 100%;
+            padding: 13px;
+            border: 1px solid var(--border);
+            border-radius: 7px;
+            background: var(--input);
+            color: var(--text);
+            font-size: 15px;
+            outline: none;
+        }
+
+        input:focus {
+            border-color: var(--accent);
+        }
+
+        .password-box {
+            position: relative;
+        }
+
+        .password-box input {
+            padding-right: 65px;
+        }
+
+        .show-password {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            background: none;
+            border: none;
+            color: var(--muted);
+            cursor: pointer;
+            font-size: 12px;
+        }
+
+        .terms {
+            display: flex;
+            align-items: flex-start;
+            gap: 9px;
+            font-size: 13px;
+            color: var(--muted);
+            margin: 18px 0;
+            line-height: 1.5;
+        }
+
+        .terms input {
+            width: auto;
+            margin-top: 3px;
+        }
+
+        .terms a {
+            color: #1675c1;
+        }
+
+        .register-btn {
+            width: 100%;
+            padding: 14px;
+            background: var(--accent);
+            color: #172235;
+            font-weight: bold;
+            font-size: 16px;
+            border: none;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .register-btn:hover {
+            background: #e6a000;
+        }
+
+        .register-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        .message {
+            display: none;
+            padding: 12px;
+            border-radius: 7px;
+            margin-bottom: 18px;
+            font-size: 14px;
+            line-height: 1.5;
+        }
+
+        .success {
+            display: block;
+            background: #d1fae5;
+            color: #065f46;
+        }
+
+        .error {
+            display: block;
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .login-link {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 14px;
+            color: var(--muted);
+        }
+
+        .login-link a {
+            color: #1675c1;
+            font-weight: bold;
+            text-decoration: none;
+        }
+
+        footer {
+            text-align: center;
+            padding: 25px 15px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        @media(max-width: 600px) {
+            header {
+                justify-content: center;
+            }
+
+            nav {
+                gap: 13px;
+                flex-wrap: wrap;
+                justify-content: center;
+            }
+
+            .container {
+                margin: 28px auto;
+            }
+
+            .register-card {
+                padding: 25px 20px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+
+    <a href="index.html" class="logo">
+        EZ<span>TradingHub</span>
+    </a>
+
+    <nav>
+        <a href="index.html">Home</a>
+        <a href="calculators.html">Calculators</a>
+        <a href="trade-journal.html">Trade Journal</a>
+        <a href="login.html">Login</a>
+
+        <button id="themeToggle" type="button">
+            🌙
+        </button>
+    </nav>
+
+</header>
+
+
+<main class="container">
+
+    <div class="register-card">
+
+        <h1>Create Your Account</h1>
+
+        <p class="subtitle">
+            Join EZTradingHub and take control of your trading
+            performance with professional trading tools.
+        </p>
+
+        <div id="message" class="message" role="status"
+             aria-live="polite"></div>
+
+        <form id="registerForm">
+
+            <div class="form-group">
+
+                <label for="fullName">Full Name</label>
+
+                <input
+                    type="text"
+                    id="fullName"
+                    placeholder="Enter your full name"
+                    autocomplete="name"
+                    maxlength="100"
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="username">Username</label>
+
+                <input
+                    type="text"
+                    id="username"
+                    placeholder="Choose a username"
+                    autocomplete="username"
+                    minlength="3"
+                    maxlength="30"
+                    pattern="[A-Za-z0-9_]+"
+                    title="Use letters, numbers and underscores only."
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="email">Email Address</label>
+
+                <input
+                    type="email"
+                    id="email"
+                    placeholder="Enter your email address"
+                    autocomplete="email"
+                    required
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="password">Password</label>
+
+                <div class="password-box">
+
+                    <input
+                        type="password"
+                        id="password"
+                        placeholder="Create a password"
+                        autocomplete="new-password"
+                        minlength="8"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="show-password"
+                        onclick="togglePassword('password', this)">
+                        Show
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="confirmPassword">
+                    Confirm Password
+                </label>
+
+                <div class="password-box">
+
+                    <input
+                        type="password"
+                        id="confirmPassword"
+                        placeholder="Confirm your password"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                    <button
+                        type="button"
+                        class="show-password"
+                        onclick="togglePassword('confirmPassword', this)">
+                        Show
+                    </button>
+
+                </div>
+
+            </div>
+
+
+            <div class="terms">
+
+                <input type="checkbox" id="agreeTerms" required>
+
+                <label for="agreeTerms">
+                    I agree to the
+                    <a href="terms.html">Terms and Conditions</a>
+                    and
+                    <a href="privacy.html">Privacy Policy</a>.
+                </label>
+
+            </div>
+
+
+            <button
+                type="submit"
+                class="register-btn"
+                id="registerBtn">
+
+                Create Account
+
+            </button>
+
+        </form>
+
+
+        <div class="login-link">
+
+            Already have an account?
+
+            <a href="login.html">Login here</a>
+
+        </div>
+
+    </div>
+
+</main>
+
+
+<footer>
+
+    © <span id="year"></span> EZTradingHub.
+    All Rights Reserved.
+
+</footer>
+
+
+<!-- Supabase JavaScript Library -->
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+
+<script>
+
+    // ===================================
+    // SUPABASE CONFIGURATION
+    // ===================================
+
+    const SUPABASE_URL = "https://phbuniyhxymdusqrnjas.supabase.co";
+
+    const SUPABASE_KEY = "sb_publishable_HMXYCI198zH1utQyaue_BQ_FhxD0a1G";
+
+    const supabaseClient = window.supabase.createClient(
+        SUPABASE_URL,
+        SUPABASE_KEY
+    );
+
+
+    // ===================================
+    // PASSWORD VISIBILITY
+    // ===================================
+
+    function togglePassword(id, button) {
+
+        const field = document.getElementById(id);
+
+        if (field.type === "password") {
+
+            field.type = "text";
+            button.textContent = "Hide";
+
+        } else {
+
+            field.type = "password";
+            button.textContent = "Show";
+
+        }
+
+    }
+
+
+    // ===================================
+    // DARK MODE
+    // ===================================
+
+    const themeToggle = document.getElementById("themeToggle");
+
+    const savedTheme = localStorage.getItem("EZTH-theme");
+
+    if (savedTheme === "dark") {
+
+        document.body.classList.add("dark");
+        themeToggle.textContent = "☀️";
+
+    }
+
+    themeToggle.addEventListener("click", function() {
+
+        document.body.classList.toggle("dark");
+
+        const isDark = document.body.classList.contains("dark");
+
+        localStorage.setItem(
+            "EZTH-theme",
+            isDark ? "dark" : "light"
+        );
+
+        themeToggle.textContent = isDark ? "☀️" : "🌙";
+
+    });
+
+
+    // ===================================
+    // REGISTRATION
+    // ===================================
+
+    const registerForm = document.getElementById("registerForm");
+
+    const registerBtn = document.getElementById("registerBtn");
+
+    const messageBox = document.getElementById("message");
+
+
+    function showMessage(message, type) {
+
+        messageBox.textContent = message;
+
+        messageBox.className = "message " + type;
+
+    }
+
+
+    registerForm.addEventListener("submit", async function(e) {
+
+        e.preventDefault();
+
+        messageBox.className = "message";
+        messageBox.textContent = "";
+
+        const fullName =
+            document.getElementById("fullName").value.trim();
+
+        const username =
+            document.getElementById("username").value.trim();
+
+        const email =
+            document.getElementById("email").value.trim();
+
+        const password =
+            document.getElementById("password").value;
+
+        const confirmPassword =
+            document.getElementById("confirmPassword").value;
+
+
+        // Validate password
+
+        if (password.length < 8) {
+
+            showMessage(
+                "Password must contain at least 8 characters.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        // Check matching passwords
+
+        if (password !== confirmPassword) {
+
+            showMessage(
+                "Your passwords do not match.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        // Validate username
+
+        if (!/^[A-Za-z0-9_]{3,30}$/.test(username)) {
+
+            showMessage(
+                "Username must contain 3–30 letters, numbers or underscores.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        registerBtn.disabled = true;
+
+        registerBtn.textContent = "Creating Account...";
+
+
+        try {
+
+            const { data, error } =
+                await supabaseClient.auth.signUp({
+
+                    email: email,
+
+                    password: password,
+
+                    options: {
+
+                        emailRedirectTo:
+                            "https://eztradinghub.com/login.html",
+
+                        data: {
+
+                            full_name: fullName,
+
+                            username: username
+
+                        }
+
+                    }
+
+                });
+
+
+            if (error) {
+                throw error;
+            }
+
+
+            // Email confirmation enabled
+
+            if (data.user && !data.session) {
+
+                showMessage(
+                    "Registration successful! Please check your email and click the verification link before logging in.",
+                    "success"
+                );
+
+                registerForm.reset();
+
+            }
+
+            // Email confirmation disabled
+
+            else if (data.session) {
+
+                showMessage(
+                    "Account created successfully! Redirecting to your trading journal...",
+                    "success"
+                );
+
+                setTimeout(function() {
+
+                    window.location.href =
+                        "trade-journal-dashboard.html";
+
+                }, 2000);
+
+            }
+
+
+        } catch (error) {
+
+            console.error("Registration error:", error);
+
+            let errorMessage = error.message;
+
+            if (
+                error.message.toLowerCase().includes("already registered")
+            ) {
+
+                errorMessage =
+                    "This email address is already registered. Please login instead.";
+
+            }
+
+            showMessage(errorMessage, "error");
+
+        } finally {
+
+            registerBtn.disabled = false;
+
+            registerBtn.textContent = "Create Account";
+
+        }
+
+    });
+
+
+    document.getElementById("year").textContent =
+        new Date().getFullYear();
+
+</script>
+
+</body>
+</html>
