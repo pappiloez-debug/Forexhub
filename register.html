@@ -451,6 +451,24 @@
             <a href="login.html">Login here</a>
 
         </div>
+        
+        <div style="text-align:center;margin-top:20px;">
+
+    <button
+        type="button"
+        id="resendVerification"
+        style="padding:12px 18px;
+        background:#003366;
+        color:white;
+        border:none;
+        border-radius:7px;
+        cursor:pointer;">
+
+        Resend Verification Email
+
+    </button>
+
+</div>
 
     </div>
 
@@ -724,6 +742,51 @@
 
     document.getElementById("year").textContent =
         new Date().getFullYear();
+    
+    document.getElementById("resendVerification")
+.addEventListener("click", async function() {
+
+    const email = document.getElementById("email").value.trim();
+
+    if (!email) {
+
+        showMessage(
+            "Please enter your registered email address.",
+            "error"
+        );
+
+        return;
+    }
+
+    try {
+
+        const { error } = await supabaseClient.auth.resend({
+
+            type: "signup",
+
+            email: email,
+
+            options: {
+                emailRedirectTo:
+                "https://eztradinghub.com/login.html"
+            }
+
+        });
+
+        if (error) throw error;
+
+        showMessage(
+            "A new verification email has been sent. Check your inbox.",
+            "success"
+        );
+
+    } catch(error) {
+
+        showMessage(error.message, "error");
+
+    }
+
+});
 
 </script>
 
