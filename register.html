@@ -695,9 +695,7 @@
                 document.getElementById("confirmPassword").value = "";
                 localStorage.setItem("EZTH-pending-verification-email", email);
 
-                // Email confirmation disabled
-
-            else if (data.session) {
+            } else if (data.session) {
 
                 showMessage(
                     "Account created successfully! Redirecting to your trading journal...",
@@ -778,7 +776,7 @@
             return;
         }
 
-        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
             showMessage("Please enter a valid email address.", "error");
             document.getElementById("email").focus();
             return;
