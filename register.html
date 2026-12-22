@@ -689,11 +689,13 @@
                     "success"
                 );
 
-                registerForm.reset();
+                // Keep the registered email available for the resend button.
+                // Clear only the password fields for security.
+                document.getElementById("password").value = "";
+                document.getElementById("confirmPassword").value = "";
+                localStorage.setItem("EZTH-pending-verification-email", email);
 
-            }
-
-            // Email confirmation disabled
+                // Email confirmation disabled
 
             else if (data.session) {
 
@@ -743,50 +745,88 @@
     document.getElementById("year").textContent =
         new Date().getFullYear();
     
-    document.getElementById("resendVerification")
-.addEventListener("click", async function() {
+    // Restore the email address if the page was refreshed.
+    const pendingVerificationEmail =
+        localStorage.getItem("EZTH-pending-verification-email");
 
-    const email = document.getElementById("email").value.trim();
-
-    if (!email) {
-
-        showMessage(
-            "Please enter your registered email address.",
-            "error"
-        );
-
-        return;
+    if (pendingVerificationEmail &&
+        !document.getElementById("email").value) {
+        document.getElementById("email").value = pendingVerificationEmail;
     }
 
-    try {
+    // ===================================
+    // RESEND SIGNUP VERIFICATION EMAIL
+    // ===================================
 
-        const { error } = await supabaseClient.auth.resend({
+    const resendButton = document.getElementById("resendVerification");
 
-            type: "signup",
+    resendButton.addEventListener("click", async function() {
 
-            email: email,
+        // Prefer the email currently entered; otherwise use the last
+        // email registered on this browser.
+        const email =
+            document.getElementById("email").value.trim() ||
+            localStorage.getItem("EZTH-pending-verification-email") ||
+            "";
 
-            options: {
-                emailRedirectTo:
-                "https://eztradinghub.com/login.html"
+        if (!email) {
+            showMessage(
+                "Enter the email address you used to create your account, then tap Resend Verification Email.",
+                "error"
+            );
+            document.getElementById("email").focus();
+            return;
+        }
+
+        if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) {
+            showMessage("Please enter a valid email address.", "error");
+            document.getElementById("email").focus();
+            return;
+        }
+
+        resendButton.disabled = true;
+        const originalText = resendButton.textContent;
+        resendButton.textContent = "Sending...";
+
+        try {
+            const { data, error } = await supabaseClient.auth.resend({
+                type: "signup",
+                email: email,
+                options: {
+                    emailRedirectTo: "https://eztradinghub.com/login.html"
+                }
+            });
+
+            if (error) throw error;
+
+            localStorage.setItem("EZTH-pending-verification-email", email);
+
+            showMessage(
+                "If this email belongs to an unconfirmed EZTradingHub account, Supabase will send a new verification email. Check your inbox and Spam/Junk folder. If you recently requested one, wait before trying again.",
+                "success"
+            );
+
+        } catch (error) {
+            console.error("Resend verification error:", error);
+
+            let friendlyMessage = error.message || "Unable to resend the verification email.";
+
+            if (/rate limit|too many requests/i.test(friendlyMessage)) {
+                friendlyMessage =
+                    "Too many verification requests. Please wait a little while before trying again.";
+            } else if (/user not found|not found/i.test(friendlyMessage)) {
+                friendlyMessage =
+                    "We couldn't find a signup awaiting confirmation for that email. Check the address or contact support.";
             }
 
-        });
+            showMessage(friendlyMessage, "error");
 
-        if (error) throw error;
+        } finally {
+            resendButton.disabled = false;
+            resendButton.textContent = originalText;
+        }
 
-        showMessage(
-            "A new verification email has been sent. Check your inbox.",
-            "success"
-        );
-
-    } catch(error) {
-
-        showMessage(error.message, "error");
-
-    }
-
-});
+    });
 
 </script>
 
