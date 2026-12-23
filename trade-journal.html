@@ -115,7 +115,7 @@
         "name":"Where are my trades stored?",
         "acceptedAnswer":{
           "@type":"Answer",
-          "text":"This journal stores trade records in your browser using localStorage. The records are not automatically uploaded to an EZTradingHub server."
+          "text":"Your trade records are saved to your private EZTradingHub account using Supabase. You must be signed in to access them."
         }
       },
       {
@@ -123,7 +123,7 @@
         "name":"Can this journal work with the EZTradingHub dashboard?",
         "acceptedAnswer":{
           "@type":"Answer",
-          "text":"Yes. This page uses the shared EZTH-trading-journal-v2 localStorage key and compatible trade fields so the EZTradingHub trade-journal-dashboard.html page can analyze saved trades in the same browser."
+          "text":"Yes. Your journal and dashboard both retrieve your saved trades from your EZTradingHub account, so your records are available across supported devices when you sign in."
         }
       },
       {
@@ -2185,7 +2185,7 @@ footer ul{
           <strong>
             EZTH-trading-journal-v2
           </strong>
-          localStorage key.
+          cloud database.
 
           Save trades here, then open the
           dashboard in the same browser and
@@ -2204,7 +2204,7 @@ footer ul{
         </h3>
 
         <p>
-          No. Browser localStorage is
+          No. Your account-based journal is
           device/browser specific.
 
           Use the CSV export to keep an
@@ -2416,12 +2416,19 @@ footer ul{
 </button>
 
 
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
 <script>
 
 (function(){
 
 "use strict";
 
+const SUPABASE_URL = "https://phbuniyhxymdusqrnjas.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HMXYCI198zH1utQyaue_BQ_FhxD0a1G";
+const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+let cloudTrades = [];
 
 /*
 ========================================================
@@ -2455,48 +2462,78 @@ READ TRADES
 */
 
 function getTrades(){
+  return cloudTrades;
+}
 
-  try{
+function rowToTrade(row){
+  return {
+    id: row.id,
+    date: row.trade_date ? String(row.trade_date).slice(0,10) : "",
+    market: row.symbol || "",
+    symbol: row.symbol || "",
+    pair: row.symbol || "",
+    direction: row.direction || "BUY",
+    timeframe: row.timeframe || "",
+    entry: row.entry_price,
+    exit: row.exit_price,
+    stopLoss: row.stop_loss,
+    target: row.take_profit,
+    positionSize: row.lot_size,
+    profitLoss: Number(row.profit_loss || 0),
+    pnl: Number(row.profit_loss || 0),
+    pl: Number(row.profit_loss || 0),
+    setup: row.strategy || "",
+    session: row.session || "",
+    psychology: row.psychology || "",
+    notes: row.notes || "",
+    createdAt: row.created_at || new Date().toISOString(),
+    status: row.status || "CLOSED"
+  };
+}
 
-    const raw =
-      localStorage.getItem(STORAGE_KEY);
+function tradeToRow(trade){
+  return {
+    user_id: currentUser.id,
+    trade_date: trade.date ? new Date(trade.date + "T12:00:00Z").toISOString() : new Date().toISOString(),
+    symbol: trade.market,
+    direction: trade.direction,
+    timeframe: trade.timeframe || null,
+    entry_price: trade.entry,
+    exit_price: trade.exit,
+    lot_size: trade.positionSize,
+    stop_loss: trade.stopLoss,
+    take_profit: trade.target,
+    profit_loss: trade.profitLoss,
+    risk_reward: null,
+    status: trade.exit === null ? "OPEN" : "CLOSED",
+    strategy: trade.setup || null,
+    session: trade.session || null,
+    psychology: trade.psychology || null,
+    notes: trade.notes || null
+  };
+}
 
-    if(!raw){
-      return [];
-    }
+async function loadCloudTrades(){
+  const { data, error } = await supabaseClient
+    .from("journal_trades")
+    .select("*")
+    .eq("user_id", currentUser.id)
+    .order("trade_date", { ascending: false });
+  if(error) throw error;
+  cloudTrades = (data || []).map(rowToTrade);
+  render();
+}
 
-    const parsed =
-      JSON.parse(raw);
-
-    return Array.isArray(parsed)
-      ? parsed
-      : [];
-
-  }catch(error){
-
-    console.error(
-      "Could not read trading journal:",
-      error
-    );
-
-    return [];
+async function requireJournalSession(){
+  const { data, error } = await supabaseClient.auth.getSession();
+  if(error || !data.session){
+    window.location.replace("login.html");
+    return false;
   }
+  currentUser = data.session.user;
+  return true;
 }
 
-
-/*
-========================================================
-SAVE TRADES
-========================================================
-*/
-
-function saveTrades(trades){
-
-  localStorage.setItem(
-    STORAGE_KEY,
-    JSON.stringify(trades)
-  );
-}
 
 
 /*
@@ -3045,7 +3082,7 @@ SAVE TRADE
 $("tradeForm")
 .addEventListener(
   "submit",
-  function(event){
+  async function(event){
 
     event.preventDefault();
 
@@ -3197,23 +3234,23 @@ $("tradeForm")
     };
 
 
-    const trades =
-      getTrades();
+    const { data, error } = await supabaseClient
+      .from("journal_trades")
+      .insert(tradeToRow(trade))
+      .select()
+      .single();
 
+    if(error){
+      console.error("Supabase trade save error:", error);
+      setStatus("Could not save trade: " + error.message, "error");
+      return;
+    }
 
-    trades.push(trade);
-
-
-    saveTrades(
-      trades
-    );
-
-
+    cloudTrades.unshift(rowToTrade(data));
     render();
 
-
     setStatus(
-      "Trade saved successfully. Your dashboard can now analyze this record.",
+      "Trade saved securely to your EZTradingHub account.",
       "success"
     );
 
@@ -3273,7 +3310,7 @@ DELETE SINGLE TRADE
 $("tradeTableBody")
 .addEventListener(
   "click",
-  function(event){
+  async function(event){
 
     const button =
       event.target.closest(
@@ -3302,20 +3339,18 @@ $("tradeTableBody")
     }
 
 
-    const trades =
-      getTrades()
-        .filter(
-          t =>
-            String(t.id) !==
-            String(id)
-        );
+    const { error } = await supabaseClient
+      .from("journal_trades")
+      .delete()
+      .eq("id", id)
+      .eq("user_id", currentUser.id);
 
+    if(error){
+      setStatus("Could not delete trade: " + error.message, "error");
+      return;
+    }
 
-    saveTrades(
-      trades
-    );
-
-
+    cloudTrades = cloudTrades.filter(t => String(t.id) !== String(id));
     render();
 
 
@@ -3337,7 +3372,7 @@ DELETE ALL
 $("deleteAll")
 .addEventListener(
   "click",
-  function(){
+  async function(){
 
     const trades =
       getTrades();
@@ -3364,16 +3399,21 @@ $("deleteAll")
     }
 
 
-    localStorage.removeItem(
-      STORAGE_KEY
-    );
+    const { error } = await supabaseClient
+      .from("journal_trades")
+      .delete()
+      .eq("user_id", currentUser.id);
 
+    if(error){
+      setStatus("Could not delete trades: " + error.message, "error");
+      return;
+    }
 
+    cloudTrades = [];
     render();
 
-
     setStatus(
-      "All saved trades were deleted from this browser.",
+      "All your saved trades have been deleted from your account.",
       "success"
     );
 
@@ -3716,7 +3756,22 @@ INITIALIZE
 
 setToday();
 
-render();
+(async function initializeJournal(){
+  const authenticated = await requireJournalSession();
+  if(!authenticated) return;
+  try {
+    await loadCloudTrades();
+  } catch(error) {
+    console.error("Journal loading error:", error);
+    setStatus("Unable to load your cloud journal: " + error.message, "error");
+  }
+
+  supabaseClient.auth.onAuthStateChange((_event, session) => {
+    if(!session){
+      window.location.replace("login.html");
+    }
+  });
+})();
 
 })();
 
