@@ -1634,6 +1634,16 @@ footer ul{
           <button
             class="btn btn-secondary"
             type="button"
+            id="cancelEdit"
+            style="display:none">
+
+            Cancel Edit
+
+          </button>
+
+          <button
+            class="btn btn-secondary"
+            type="button"
             id="clearForm">
 
             Clear Form
@@ -2429,6 +2439,7 @@ const SUPABASE_KEY = "sb_publishable_HMXYCI198zH1utQyaue_BQ_FhxD0a1G";
 const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
 let currentUser = null;
 let cloudTrades = [];
+let editingTradeId = null;
 
 /*
 ========================================================
@@ -3001,6 +3012,15 @@ function render(){
             <button
               class="mini-btn"
               type="button"
+              data-edit-id="${escapeHTML(t.id)}">
+
+              Edit
+
+            </button>
+
+            <button
+              class="mini-btn"
+              type="button"
               data-delete-id="${escapeHTML(t.id)}">
 
               Delete
@@ -3234,23 +3254,43 @@ $("tradeForm")
     };
 
 
-    const { data, error } = await supabaseClient
-      .from("journal_trades")
-      .insert(tradeToRow(trade))
-      .select()
-      .single();
+    let result;
+    if(editingTradeId){
+      result = await supabaseClient
+        .from("journal_trades")
+        .update(tradeToRow(trade))
+        .eq("id", editingTradeId)
+        .eq("user_id", currentUser.id)
+        .select()
+        .single();
+    } else {
+      result = await supabaseClient
+        .from("journal_trades")
+        .insert(tradeToRow(trade))
+        .select()
+        .single();
+    }
 
+    const { data, error } = result;
     if(error){
-      console.error("Supabase trade save error:", error);
-      setStatus("Could not save trade: " + error.message, "error");
+      console.error("Supabase trade save/update error:", error);
+      setStatus("Could not " + (editingTradeId ? "update" : "save") + " trade: " + error.message, "error");
       return;
     }
 
-    cloudTrades.unshift(rowToTrade(data));
+    const savedTrade = rowToTrade(data);
+    if(editingTradeId){
+      cloudTrades = cloudTrades.map(t => String(t.id) === String(editingTradeId) ? savedTrade : t);
+    } else {
+      cloudTrades.unshift(savedTrade);
+    }
+    const wasEditing = Boolean(editingTradeId);
+    editingTradeId = null;
     render();
+    setEditMode(false);
 
     setStatus(
-      "Trade saved securely to your EZTradingHub account.",
+      wasEditing ? "Trade updated successfully in your EZTradingHub account." : "Trade saved securely to your EZTradingHub account.",
       "success"
     );
 
@@ -3273,6 +3313,46 @@ $("tradeForm")
 );
 
 
+function setEditMode(active){
+  const submit = $("tradeForm").querySelector('button[type="submit"]');
+  if(submit) submit.textContent = active ? "Update Trade" : "Save Trade";
+  $("cancelEdit").style.display = active ? "inline-flex" : "none";
+}
+
+function startTradeEdit(id){
+  const trade = cloudTrades.find(t => String(t.id) === String(id));
+  if(!trade) return;
+  editingTradeId = trade.id;
+  $("tradeDate").value = trade.date || "";
+  $("market").value = trade.market || "";
+  $("direction").value = trade.direction || "BUY";
+  $("timeframe").value = trade.timeframe || "";
+  $("entry").value = trade.entry ?? "";
+  $("exit").value = trade.exit ?? "";
+  $("stopLoss").value = trade.stopLoss ?? "";
+  $("target").value = trade.target ?? "";
+  $("positionSize").value = trade.positionSize ?? "";
+  $("pl").value = trade.profitLoss ?? 0;
+  $("setup").value = trade.setup || "";
+  $("session").value = trade.session || "";
+  $("psychology").value = trade.psychology || "";
+  $("notes").value = trade.notes || "";
+  setEditMode(true);
+  setStatus("Editing this trade. Make your changes and tap Update Trade.", "success");
+  location.hash = "journal-form";
+  $("market").focus({preventScroll:true});
+  $("journal-form").scrollIntoView({behavior:"smooth", block:"start"});
+}
+
+function cancelTradeEdit(){
+  editingTradeId = null;
+  $("tradeForm").reset();
+  setToday();
+  $("direction").value = "BUY";
+  setEditMode(false);
+  setStatus("Trade editing cancelled.", "success");
+}
+
 /*
 ========================================================
 CLEAR FORM
@@ -3284,8 +3364,10 @@ $("clearForm")
   "click",
   function(){
 
+    editingTradeId = null;
     $("tradeForm")
       .reset();
+    setEditMode(false);
 
     setToday();
 
@@ -3301,6 +3383,8 @@ $("clearForm")
 );
 
 
+$("cancelEdit").addEventListener("click", cancelTradeEdit);
+
 /*
 ========================================================
 DELETE SINGLE TRADE
@@ -3312,21 +3396,16 @@ $("tradeTableBody")
   "click",
   async function(event){
 
-    const button =
-      event.target.closest(
-        "[data-delete-id]"
-      );
-
-
-    if(!button){
+    const editButton = event.target.closest("[data-edit-id]");
+    if(editButton){
+      startTradeEdit(editButton.getAttribute("data-edit-id"));
       return;
     }
 
+    const button = event.target.closest("[data-delete-id]");
+    if(!button) return;
 
-    const id =
-      button.getAttribute(
-        "data-delete-id"
-      );
+    const id = button.getAttribute("data-delete-id");
 
 
     if(
