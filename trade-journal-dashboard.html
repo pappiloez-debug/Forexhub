@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -2595,16 +2596,10 @@
        JAVASCRIPT
   ====================================================== -->
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-
   <script>
 
     "use strict";
 
-    const SUPABASE_URL = "https://phbuniyhxymdusqrnjas.supabase.co";
-    const SUPABASE_KEY = "sb_publishable_HMXYCI198zH1utQyaue_BQ_FhxD0a1G";
-    const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
-    let currentUser = null;
 
     /* =====================================================
        SETTINGS
@@ -2791,53 +2786,46 @@
        LOAD JOURNAL DATA
     ====================================================== */
 
-    function rowToDashboardTrade(row) {
-      return {
-        id: row.id,
-        date: row.trade_date ? String(row.trade_date).slice(0,10) : "",
-        market: row.symbol || row.market || "",
-        symbol: row.symbol || row.market || "",
-        direction: row.direction || "BUY",
-        timeframe: row.timeframe || "",
-        entry: row.entry_price,
-        exit: row.exit_price,
-        stopLoss: row.stop_loss,
-        target: row.take_profit,
-        positionSize: row.lot_size,
-        profitLoss: Number(row.profit_loss || 0),
-        pnl: Number(row.profit_loss || 0),
-        pl: Number(row.profit_loss || 0),
-        setup: row.strategy || "",
-        session: row.session || "",
-        psychology: row.psychology || "",
-        notes: row.notes || "",
-        createdAt: row.created_at || ""
-      };
-    }
+    function loadTrades() {
 
-    let currentTrades = [];
+      try {
 
-    async function fetchCloudTrades() {
-      const { data, error } = await supabaseClient
-        .from("journal_trades")
-        .select("*")
-        .eq("user_id", currentUser.id)
-        .order("trade_date", { ascending: false });
-      if (error) throw error;
-      currentTrades = (data || []).map(rowToDashboardTrade);
-      return currentTrades;
-    }
+        const raw =
+          localStorage.getItem(
+            JOURNAL_STORAGE_KEY
+          );
 
-    async function initializeDashboardAuth() {
-      const { data, error } = await supabaseClient.auth.getSession();
-      if (error || !data.session) {
-        window.location.replace("login.html");
-        return false;
+
+        if (!raw) {
+          return [];
+        }
+
+
+        const parsed =
+          JSON.parse(raw);
+
+
+        if (!Array.isArray(parsed)) {
+          return [];
+        }
+
+
+        return parsed;
+
+      } catch (error) {
+
+        console.warn(
+          "Unable to load journal data.",
+          error
+        );
+
+        return [];
       }
-      currentUser = data.session.user;
-      return true;
     }
 
+
+    let currentTrades =
+      loadTrades();
 
 
     /* =====================================================
@@ -3422,7 +3410,11 @@
        UPDATE DASHBOARD
     ====================================================== */
 
-    async function updateDashboard() {
+    function updateDashboard() {
+
+      currentTrades =
+        loadTrades();
+
 
       const stats =
         calculateStatistics(
@@ -4004,6 +3996,26 @@
 
 
     /* =====================================================
+       LISTEN FOR JOURNAL UPDATES
+    ====================================================== */
+
+    window.addEventListener(
+      "storage",
+      function(event) {
+
+        if (
+          event.key ===
+          JOURNAL_STORAGE_KEY
+        ) {
+
+          updateDashboard();
+        }
+
+      }
+    );
+
+
+    /* =====================================================
        CURRENT YEAR
     ====================================================== */
 
@@ -4073,22 +4085,7 @@
        INITIALIZE
     ====================================================== */
 
-    (async function startDashboard(){
-      const authenticated = await initializeDashboardAuth();
-      if (!authenticated) return;
-      try {
-        await fetchCloudTrades();
-        updateDashboard();
-      } catch (error) {
-        console.error("Dashboard cloud load error:", error);
-        const target = document.getElementById("totalTrades");
-        if (target) target.textContent = "—";
-        alert("Unable to load your trading records. Please refresh or sign in again. " + error.message);
-      }
-      supabaseClient.auth.onAuthStateChange((_event, session) => {
-        if (!session) window.location.replace("login.html");
-      });
-    })();
+    updateDashboard();
 
   </script>
 
